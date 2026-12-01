@@ -21,6 +21,8 @@ class Settings:
         database_url = os.getenv("DATABASE_URL")
         jwt_secret = os.getenv("JWT_SECRET")
         origin = os.getenv("APP_ORIGIN")
+        if production and not origin and os.getenv("RENDER") == "true":
+            origin = os.getenv("RENDER_EXTERNAL_URL")
         if production and (
             not database_url
             or not database_url.startswith(("postgres://", "postgresql://", "postgresql+psycopg://"))

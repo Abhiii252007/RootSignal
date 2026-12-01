@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+FROM node:24-bookworm-slim AS frontend-build
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.11-slim-bookworm AS runtime
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    APP_ENV=production \
+    ROOTSIGNAL_EMBEDDING_MODE=hash \
+    OMP_NUM_THREADS=1
+WORKDIR /app
+
+RUN groupadd --system rootsignal \
+    && useradd --system --gid rootsignal --create-home rootsignal
+
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.txt \
+    && python -m pip check
+
+COPY backend/ ./backend/
+COPY --from=frontend-build /build/frontend/dist/ ./frontend/dist/
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/rootsignal-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/rootsignal-entrypoint
+USER rootsignal
+EXPOSE 10000
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/rootsignal-entrypoint"]
+CMD ["serve"]

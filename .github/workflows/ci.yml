@@ -37,6 +37,11 @@ jobs:
       - name: Report pending frontend
         if: ${{ hashFiles('frontend/package.json') == '' }}
         run: echo '::notice::Container verification starts when frontend/package.json is present.'
+      - name: Build and check the Render image
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: |
+          docker build --file Dockerfile.render --tag rootsignal-render-ci .
+          docker run --rm --entrypoint python rootsignal-render-ci -c 'import importlib.util; from backend.app.ml.embeddings import Embedder, FALLBACK; assert importlib.util.find_spec("torch") is None; assert Embedder().name == FALLBACK'
       - name: Build image and boot against PostgreSQL
         if: ${{ hashFiles('frontend/package.json') != '' }}
         run: docker compose up --build --wait --wait-timeout 120

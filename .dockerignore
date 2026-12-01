@@ -16,6 +16,10 @@
 **/.npmrc
 **/.netrc
 **/secrets/
+**/uploads/
+**/uploaded-files/
+**/uploaded_files/
+**/attachments/
 **/*.pem
 **/*.key
 **/*.db

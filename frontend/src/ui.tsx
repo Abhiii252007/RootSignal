@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
-import { AlertCircle, ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import { ApiError, statuses, type Choice, type Status } from "./api";
 
 export function Heading({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  useEffect(() => {
+    document.title = title.endsWith("RootSignal") ? title : `${title} | RootSignal`;
+  }, [title]);
   return <header className="rs-heading">
     <div><h1>{title}</h1>{children && <p>{children}</p>}</div>
     {action}
@@ -41,7 +44,10 @@ export function Failure({ error, retry }: { error: unknown; retry?: () => void }
 }
 
 export function Loading() {
-  return <div className="rs-state" role="status"><LoaderCircle className="animate-spin" size={19} aria-hidden="true" /> Loading…</div>;
+  return <div className="rs-skeleton" role="status">
+    <span className="sr-only">Loading…</span>
+    <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+  </div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

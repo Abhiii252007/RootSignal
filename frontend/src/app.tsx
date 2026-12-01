@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Bell, ClipboardList, Gauge, Layers, LogOut, Map, Menu, Repeat2, ScanSearch, Settings, UserRound } from "lucide-react";
+import { Activity, Bell, ClipboardList, Eye, EyeOff, FileUp, History, House, Layers, LogOut, Map, Menu, Play, Plus, Repeat2, ScanSearch, UserRound, Users, Workflow } from "lucide-react";
 import { ApiError, api, type Role, type User, useWrite } from "./api";
 import { ComplaintCreate, ComplaintList, ComplaintView } from "./complaints";
 
@@ -26,7 +26,22 @@ function signInDestination(returnTo: unknown) {
   return typeof returnTo === "string" && /^\/(?![\/\\])/.test(returnTo) ? returnTo : "/complaints";
 }
 
+function Brand() {
+  return <><span className="rs-brand-mark"><Activity size={22} aria-hidden="true" /></span>RootSignal</>;
+}
+
+function WakeStatus({ showLoading = true }: { showLoading?: boolean }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (slow) return <p className="rs-wake" role="status">Waking the server, this can take up to a minute</p>;
+  return showLoading ? <Loading /> : null;
+}
+
 function Credentials({ register = false }: { register?: boolean }) {
+  const [showPassword, setShowPassword] = useState(false);
   const client = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
@@ -50,22 +65,29 @@ function Credentials({ register = false }: { register?: boolean }) {
     });
   }
   return <main className="rs-auth">
-    <section className="rs-auth-brand">
-      <span className="rs-brand"><Activity aria-hidden="true" /> RootSignal</span>
-      <p>Municipal grievance management</p>
-    </section>
     <section className="rs-auth-form rs-panel">
-      <Heading title={register ? "Create a citizen account" : "Sign in"} />
+      <span className="rs-brand"><Brand /></span>
+      <Heading title={register ? "Create a citizen account" : "Sign in to RootSignal"}>File, track, and investigate municipal complaints.</Heading>
       <form className="rs-form" onSubmit={submit}>
         {register && <label>Full name<input name="name" autoComplete="name" required maxLength={100} /></label>}
         <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-        <label>Password<input name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={register ? 12 : undefined} maxLength={128} required /></label>
-        {register && <p className="rs-muted">Use at least 12 characters.</p>}
+        <div className="field">
+          <label htmlFor="auth-password">Password</label>
+          <div className="rs-password-field">
+            <input id="auth-password" name="password" type={showPassword ? "text" : "password"} autoComplete={register ? "new-password" : "current-password"} minLength={register ? 12 : undefined} maxLength={128} aria-describedby={register ? "auth-password-hint" : undefined} required />
+            <button className="rs-password-toggle" type="button" onClick={() => setShowPassword(visible => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"}>
+              {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          </div>
+          {register && <p className="field-hint" id="auth-password-hint">Use at least 12 characters.</p>}
+        </div>
         <Failure error={mutation.error} />
+        {mutation.isPending && <WakeStatus showLoading={false} />}
         <button className="rs-btn rs-btn-primary" disabled={mutation.isPending}>{mutation.isPending ? "Please wait…" : register ? "Create account" : "Sign in"}</button>
       </form>
       <Link to={register ? "/login" : "/register"} state={location.state}>{register ? "Back to sign in" : "Create a citizen account"}</Link>
     </section>
+    <p className="rs-auth-note">Demo data is synthetic.</p>
   </main>;
 }
 
@@ -83,23 +105,38 @@ function Session({ required = true }: { required?: boolean }) {
     },
     staleTime: 0,
   });
-  if (session.isPending) return <main className="rs-session-state"><Loading /></main>;
+  if (session.isPending) return <main className="rs-session-state"><WakeStatus /></main>;
   if (session.isError) return <main className="rs-session-state"><Failure error={session.error} retry={() => void session.refetch()} /></main>;
   if (required && !session.data) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (!required && session.data) return <Navigate to={signInDestination(location.state?.from)} replace />;
   return <Outlet context={session.data} />;
 }
 
-const navigation = [
-  { to: "/", name: "Dashboard", icon: Gauge, roles: ["citizen", "officer", "admin"] },
-  { to: "/complaints", name: "Complaints", icon: ClipboardList, roles: ["citizen", "officer", "admin"] },
-  { to: "/check", name: "Check a complaint", icon: ScanSearch, roles: ["citizen", "officer", "admin"] },
-  { to: "/clusters", name: "Clusters", icon: Layers, roles: ["officer", "admin"] },
-  { to: "/repeats", name: "Repeat complaints", icon: Repeat2, roles: ["officer", "admin"] },
-  { to: "/alerts", name: "Alerts", icon: Bell, roles: ["officer", "admin"] },
-  { to: "/heatmap", name: "Ward heatmap", icon: Map, roles: ["officer", "admin"] },
-  { to: "/admin", name: "Administration", icon: Settings, roles: ["admin"] },
+const home = { to: "/", name: "Home", icon: House, end: true };
+const checkComplaint = { to: "/check", name: "Check a complaint", icon: ScanSearch };
+const citizenNavigation = [{ name: "", items: [
+  home,
+  { to: "/complaints/new", name: "File a complaint", icon: Plus },
+  { to: "/complaints", name: "My complaints", icon: ClipboardList },
+] }];
+const staffNavigation = [
+  { name: "Overview", items: [home, checkComplaint] },
+  { name: "Investigate", items: [
+    { to: "/clusters", name: "Recurring problems", icon: Layers },
+    { to: "/repeats", name: "Reopened issues", icon: Repeat2 },
+    { to: "/alerts", name: "Alerts", icon: Bell },
+    { to: "/heatmap", name: "Ward heatmap", icon: Map },
+  ] },
+  { name: "Manage", items: [{ to: "/complaints", name: "All complaints", icon: ClipboardList }] },
 ];
+const adminNavigation = { name: "Admin", items: [
+  { to: "/admin/users", name: "Users", icon: Users },
+  { to: "/admin/departments", name: "Departments", icon: Workflow },
+  { to: "/admin/wards", name: "Wards", icon: Map },
+  { to: "/admin/import", name: "Import CSV", icon: FileUp },
+  { to: "/admin/audit", name: "Audit log", icon: History },
+  { to: "/admin", name: "Run analysis", icon: Play, end: true },
+] };
 
 function Layout() {
   const user = useUser();
@@ -107,6 +144,8 @@ function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
+  const navigation = user.role === "citizen" ? citizenNavigation
+    : user.role === "admin" ? [...staffNavigation, adminNavigation] : staffNavigation;
   const signOut = useWrite(() => api<void>("/api/auth/logout", "POST"));
   useEffect(() => { setMenu(false); }, [location.pathname]);
   useEffect(() => {
@@ -125,24 +164,31 @@ function Layout() {
     <a href="#main-content" className="rs-skip">Skip to content</a>
     <header className="rs-sidebar" data-open={menu}>
       <div className="rs-sidebar-top">
-        <Link className="rs-brand" to="/"><Activity aria-hidden="true" /> RootSignal</Link>
-        <button className="rs-menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="app-navigation" onClick={() => setMenu(!menu)}><Menu aria-hidden="true" /></button>
+        <Link className="rs-brand" to="/"><Brand /></Link>
+        <button type="button" className="rs-menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="sidebar-menu" onClick={() => setMenu(!menu)}><Menu size={20} aria-hidden="true" /></button>
       </div>
-      <nav className="rs-nav" id="app-navigation" aria-label="Main navigation">
-        {navigation.filter((item) => item.roles.includes(user.role)).map(({ to, name, icon: Icon }) =>
-          <NavLink end={to === "/"} key={to} to={to}><Icon size={18} aria-hidden="true" />{name}</NavLink>)}
-      </nav>
-      <div className="rs-account">
-        <NavLink to="/profile"><UserRound size={18} aria-hidden="true" /><span>{user.name}<small>{label(user.role)}</small></span></NavLink>
-        <button type="button" disabled={signOut.isPending} onClick={() => signOut.mutate(undefined, {
-          onSuccess: clearSession,
-          onError: (error) => { if (error instanceof ApiError && error.status === 401) void clearSession(); },
-        })}><LogOut size={17} aria-hidden="true" />{signOut.isPending ? "Signing out…" : "Sign out"}</button>
+      <div className="rs-sidebar-menu" id="sidebar-menu">
+        <p className="rs-role-tag">{label(user.role)}</p>
+        <nav className="rs-nav" aria-label="Main navigation">
+          {navigation.map(({ name, items }) => <div className="rs-nav-group" key={name} role={name ? "group" : undefined} aria-label={name || undefined}>
+            {name && <p className="rs-nav-label" aria-hidden="true">{name}</p>}
+            {items.map(({ to, name: itemName, icon: Icon, end }: { to: string; name: string; icon: typeof House; end?: boolean }) =>
+              <NavLink end={end || (user.role === "citizen" && to === "/complaints" && location.pathname === "/complaints/new")} key={to} to={to}><Icon size={18} aria-hidden="true" />{itemName}</NavLink>)}
+          </div>)}
+        </nav>
+        <div className="rs-account">
+          <NavLink to="/profile"><UserRound size={17} aria-hidden="true" /><span>{user.name}</span></NavLink>
+          <button type="button" disabled={signOut.isPending} onClick={() => signOut.mutate(undefined, {
+            onSuccess: clearSession,
+            onError: (error) => { if (error instanceof ApiError && error.status === 401) void clearSession(); },
+          })}><LogOut size={17} aria-hidden="true" />{signOut.isPending ? "Signing out…" : "Sign out"}</button>
+        </div>
       </div>
     </header>
     <main className="rs-main" id="main-content" tabIndex={-1}>
       <Failure error={signOut.error} />
       <Suspense fallback={<Loading />}><Outlet context={user} /></Suspense>
+      <footer className="rs-page-footer">Demo data is synthetic. Reopened-issue flags are candidates for officer review.</footer>
     </main>
   </div>;
 }

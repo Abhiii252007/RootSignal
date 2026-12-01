@@ -2,12 +2,8 @@
 @import "./design/system.css";
 
 .rs-main:focus { outline: none; }
-.rs-auth-brand { align-content: center; padding: clamp(1.25rem, 4vw, 2.25rem); }
-.rs-auth-brand .rs-brand { font-size: clamp(1.8rem, 4vw, 2.8rem); }
-.rs-auth-form > a { justify-self: start; }
 .rs-table-wrap, .rs-table td, .rs-table-link { overflow-wrap: anywhere; }
 .rs-record-list > li > div { min-width: 0; }
-.rs-account { margin-inline-start: auto; }
 .rs-tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
 .rs-tabs a { padding: .5rem .7rem; border-radius: var(--radius); color: var(--muted); }
 .rs-tabs a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
@@ -17,12 +13,6 @@
 .rs-details pre { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 10rem; }
 .rs-heatmap td a { display: block; color: var(--ink-strong); font-weight: 700; }
 .rs-heatmap td a:hover { text-decoration: underline; }
-@media (max-width: 48rem) {
-  .rs-sidebar-top { flex: 1 1 100%; justify-content: space-between; }
-  .rs-sidebar .rs-menu-toggle { display: inline-flex; padding: .45rem .6rem; }
-  .rs-sidebar[data-open="false"] :is(.rs-nav, .rs-account) { display: none; }
-  .rs-sidebar .rs-account { margin-inline-start: 0; }
-}
 @media (max-width: 36rem) {
   .rs-admin-row-head { grid-template-columns: minmax(0, 1fr); }
 }

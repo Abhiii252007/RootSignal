@@ -136,7 +136,7 @@ export function Repeats() {
   </>;
 }
 
-type Alert = { id: number; cluster_id: number; title: string; week: string; current_count: number; baseline_count: number; state: "open" | "acknowledged" | "dismissed"; recommended_action: string; action_source: "hypothesis" | "review" };
+export type Alert = { id: number; cluster_id: number; title: string; week: string; current_count: number; baseline_count: number; state: "open" | "acknowledged" | "dismissed"; recommended_action: string; action_source: "hypothesis" | "review" };
 
 export function Alerts() {
   const endpoint = root + "/alerts";

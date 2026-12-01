@@ -1,0 +1,39 @@
+services:
+  app:
+    build: .
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://rootsignal:rootsignal@db:5432/rootsignal
+      JWT_SECRET: ${JWT_SECRET:-rootsignal-compose-local-only-secret}
+      PORT: '8080'
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+      SEED_ON_STARTUP: ${SEED_ON_STARTUP:-0}
+    ports:
+      - '127.0.0.1:${PORT:-8080}:8080'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=4).close()']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: rootsignal
+      POSTGRES_USER: rootsignal
+      POSTGRES_PASSWORD: rootsignal
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'rootsignal', '-d', 'rootsignal']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres-data:

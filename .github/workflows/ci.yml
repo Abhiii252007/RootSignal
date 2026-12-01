@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 10
     env:
       APP_ENV: development
-      DATABASE_URL: sqlite:///${{ runner.temp }}/rootsignal.db
+      DATABASE_URL: sqlite:///./rootsignal-ci.db
       JWT_SECRET: rootsignal-ci-only-placeholder-secret
     steps:
       - uses: actions/checkout@v6

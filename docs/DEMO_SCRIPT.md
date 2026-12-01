@@ -1,14 +1,16 @@
 # RootSignal live demo
 
-**Target time** 4 minutes 10 seconds. Present the local build with synthetic data and sign in as the demo officer before sharing your screen.
+**Target time** 4 minutes 10 seconds. Open the [hosted demo](https://rootsignal-c09p.onrender.com) and sign in as the demo officer before sharing your screen. The free Render instance can take about a minute to wake up.
+
+All data in this project is synthetic and for demonstration only.
 
 ## Rehearsal checklist
 
-- Start RootSignal from the [README](../README.md). Run analysis ahead of time, confirm it succeeds and keep the app running. Confirm which embedding mode and summary mode the demo uses.
+- Open the hosted demo ahead of time. Confirm the cluster cards show saved Gemini hypotheses and keep an officer tab open. See the [README](../README.md) for local rehearsal and evaluation.
 - On **Dashboard**, check the total, repeat-candidate count, weekly volume chart and recent complaints. A fresh seed has 400 complaints. Take the displayed counts from the rehearsal build if you have added or removed tickets.
 - Open **Complaints**, **Clusters**, **Repeat complaints**, **Alerts**, **Ward heatmap**, and **Check a complaint** from the sidebar. Confirm each heading loads. A sidebar item alone does not confirm that the page is ready. Keep the exact complaint and cluster links open as backup tabs once you find them.
 - Choose one cluster with readable complaint evidence, one repeat candidate with an earlier ticket you can open, and one alert showing a count and baseline, if available. For the live check, paraphrase a real synthetic complaint in your chosen cluster and rehearse the exact description, ward and department. Keep the returned result handy.
-- For a starting example, use **Ward 5** and **Water Supply**, then try “Ward 5, Station 3 supply zone. Water pressure dropped to a trickle and upstairs taps went dry.” Keep it for the live demo if it returns a useful result on your build.
+- In **Check a complaint**, try “no water in my street since morning, Ward 5”. In the hosted demo, this links to the Ward 5 Water Supply cluster.
 - If using generated hypotheses, check that your chosen cluster has one, that its evidence links open and that **Officer review** is available. Otherwise rehearse using the cluster keywords, trend and complaint links.
 - Save local screenshots or a short recording of the rehearsed sequence. Capture synthetic data only. Hide credentials, keys, environment files, terminal history and browser autofill.
 
@@ -24,6 +26,22 @@
 | 2:50–3:40 | **Check a complaint** | Paste the rehearsed paraphrase, set the optional ward and department if applicable, then click **Search for similar complaints**. Read the actual similar-report count and open a returned cluster or ticket if available. For a no-match result, show the empty state and **File a complaint**. The similarity check does not create a ticket by itself. |
 | 3:40–4:10 | Return to **Dashboard** | “We seeded 400 synthetic complaints, including reports from four hidden causes and 80 noise reports. We would pilot this with one municipal team, track confirmed repeat links and measure recurrence after interventions. The API and CSV workflow provide a path to connect an existing grievance portal.” Use [pitch notes](PITCH.md) for the evidence and caveats. |
 
+## Evaluation
+
+Latest run of `& .\.venv\Scripts\python.exe .\ml\evaluate.py`
+
+| Measure | Result |
+|---|---|
+| Cluster purity | 0.900 |
+| Adjusted Rand index | 0.683 |
+| Normalized mutual information | 0.764 |
+| Repeat precision (all) | 1.000 |
+| Repeat recall (all) | 0.863 |
+| Repeat F1 (all) | 0.926 |
+| Embedding mode | hash (fallback, MiniLM not installed) |
+
+Measured on synthetic data with thresholds tuned on the same fixtures, so these are not real-world accuracy figures. Repeat flags are candidates for officer review.
+
 ## If the demo stalls
 
 | Symptom | Recovery |
@@ -34,4 +52,4 @@
 | Summary unavailable | Show the cluster keywords and linked complaints. Explain that officers can inspect the evidence and that generated summaries are optional. |
 | Repeat link or alert is missing | Check the selected filter once. If the data is absent, explain the widget with rehearsal evidence or continue with the heatmap and the new complaint check. |
 | The live input has no match | Show that result and the filing option. Use the saved rehearsal view to illustrate a previous match if useful. |
-| Internet fails or a hosted URL is suggested | Use the local build or offline captures. No hosted deployment has been verified. |
+| Internet or hosted demo unavailable | Use the local build or offline rehearsal captures. |

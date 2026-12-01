@@ -4,6 +4,10 @@
 
 Closing a complaint updates a record. If water pressure drops again next week, the next officer may see a new ticket without seeing the earlier repair. RootSignal helps municipal teams connect those reports, inspect the evidence and prioritize follow-up.
 
+[Open the live RootSignal demo](https://rootsignal-c09p.onrender.com).
+
+All data in this project is synthetic and for demonstration only.
+
 ## What to show
 
 - A complaint list and one real synthetic ticket with its status history.
@@ -13,15 +17,27 @@ Closing a complaint updates a record. If water pressure drops again next week, t
 
 ## How it works
 
-React and TypeScript provide the role-based portal. FastAPI serves the UI and API. The database stores complaint records, history, analysis outputs and officer actions. The local setup uses SQLite, and the container setup is configured for PostgreSQL.
+React and TypeScript provide the role-based portal. FastAPI serves the UI and API. The database stores complaint records, history, analysis outputs and officer actions. The local setup uses SQLite. The hosted demo runs on Render with Supabase PostgreSQL.
 
-Analysis uses locally computed text vectors to group complaints and search for similar reports. The repeat detector checks for plausible earlier resolutions, and the alert rule compares weekly cluster volume with a recent baseline. The base workflow can run with deterministic text hashing. Cached MiniLM weights enable local semantic embeddings. Optional Gemini summaries use eligible synthetic excerpts and are shown as hypotheses for officer review.
+Analysis uses locally computed text vectors to group complaints and search for similar reports. The repeat detector checks for plausible earlier resolutions, and the alert rule compares weekly cluster volume with a recent baseline. The hosted workflow uses deterministic hash embeddings. A local installation can also use cached MiniLM weights. Gemini summaries use eligible synthetic excerpts and are shown as hypotheses for officer review.
 
 ## Evidence and limits
 
 The seed contains **400 synthetic complaints**, with **four hidden cause labels** and **80 noise reports** in the evaluation fixtures. The app groups complaints from the observed data. The hidden labels are for evaluation.
 
-An early hash-mode run reported **0.975 cluster purity**, with preliminary repeat precision of **0.267** and recall of **0.500**. Repeat calibration is ongoing. These figures describe a synthetic evaluation and should stay in presenter notes until replaced or confirmed for the final build. If asked about the early repeat result, say that it surfaced candidates but had enough false matches to require officer review.
+Latest run of `& .\.venv\Scripts\python.exe .\ml\evaluate.py`
+
+| Measure | Result |
+|---|---|
+| Cluster purity | 0.900 |
+| Adjusted Rand index | 0.683 |
+| Normalized mutual information | 0.764 |
+| Repeat precision (all) | 1.000 |
+| Repeat recall (all) | 0.863 |
+| Repeat F1 (all) | 0.926 |
+| Embedding mode | hash (fallback, MiniLM not installed) |
+
+Measured on synthetic data with thresholds tuned on the same fixtures, so these are not real-world accuracy figures. Repeat flags are candidates for officer review.
 
 Purity describes the label composition of the evaluated clusters. It does not establish that a proposed cause is correct. Closure quality depends on detected repeat links. A rising weekly count gives officers a reason to investigate, and a verified prevention impact would require follow-up data after an intervention.
 
@@ -29,4 +45,4 @@ Purity describes the label composition of the evaluated clusters. It does not es
 
 “Start with one municipal team and its existing complaint feed. Give officers evidence they can review in the same workflow as the ticket. Track how often they confirm suggested repeat links, how long it takes to identify a recurring issue, and whether complaints return after a documented intervention.”
 
-A future integration can use the API or CSV workflow. Live portal integration, regional-language validation and measured field impact remain pilot work. The hackathon demo runs locally. No hosted deployment is currently verified.
+A future integration can use the API or CSV workflow. Live portal integration, regional-language validation and measured field impact remain pilot work.

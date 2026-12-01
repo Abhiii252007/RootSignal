@@ -5,5 +5,5 @@
 - Root-cause confidence is a model-provided ordinal evidence assessment, separate from an officer decision. Repeat signals are potential ineffective closures and carry no claim of misconduct.
 - Retain the guide’s illustrative Ward 5, 2, 8, and 3 scenarios. Strip no language characters in preprocessing. Seed roughly 400 reports and keep the evaluation labels separate.
 - Count distinct affected closures for closure quality. Compare completed weekly periods and use a minimum count to prevent tiny changes from generating an alert. Record concrete defaults in implementation and evaluation.
-- Real account records are outside the public synthetic pilot. Hosted publication depends on available verified hosting and database access, and Gemini live verification requires a configured key.
-- The participant selected a local build for this delivery. Keep the service bound to localhost and retain hosting files for a later deployment.
+- Real account records are outside the public synthetic pilot. The hosted demo uses Render, Supabase PostgreSQL, and Gemini. The Gemini key is configured in the host environment.
+- The [hosted demo](https://rootsignal-c09p.onrender.com) uses hash embeddings. Local development retains SQLite and optional MiniLM.

@@ -2,6 +2,8 @@
 
 RootSignal helps municipal grievance officers investigate related reports, spot issues that may have returned after closure, and decide where to follow up. Citizens can file and track complaints. Officers can review complaint groups, candidate repeat links and weekly spikes. Administrators manage accounts and reference data and can run analysis.
 
+All data in this project is synthetic and for demonstration only.
+
 ## Start on Windows
 
 Install Python 3.11 or 3.12 and Node.js 24 with npm. Open PowerShell in the `RootSignal` folder and run:
@@ -48,13 +50,12 @@ The backend serves both the built UI and the API at port 8000. Check [health](ht
 - **Optional MiniLM.** Add `-InstallModel` to the Windows script, or install `requirements-ml.txt` into the same environment and run `& $RootSignalPython -m backend.app model` to download the pinned weights. Run analysis again before serving. In the default `auto` mode, RootSignal uses the cached local model when available and falls back to hashing. In PowerShell, set `$env:ROOTSIGNAL_EMBEDDING_MODE = 'hash'` to force hashing or use `'minilm'` to require the local model. MiniLM needs a model download at setup and runs locally.
 - **Optional Gemini summaries.** RootSignal uses the official Google `google-genai` Python SDK with `gemini-3.6-flash` by default. Set `GEMINI_MODEL` in `.env` to override it. Set `GEMINI_API_KEY` privately in `.env` or the process environment, then rerun analysis. If updating from the earlier provider, run the Windows setup command with `-Update -Analyze` to install the SDK and refresh analysis. The integration sends eligible checked-in synthetic fixture excerpts only, after redaction. A missing key, unavailable provider, or ineligible cluster may leave the generated summary unavailable. A valid cached summary can still be shown for unchanged evidence. See [cluster labeling](backend/app/llm/README.md).
 
-## Test and evaluate
+## Tests
 
-Run backend tests and the synthetic evaluation from the root, with the local Python environment installed:
+Run backend tests from the project root with the local virtual environment:
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pytest
-& .\.venv\Scripts\python.exe -m ml.evaluate
 ```
 
 To test the built UI against a disposable SQLite database, build the frontend first. The browser test runner launches its own backend, so put the virtual environment first on the path for this PowerShell session. The Windows test config defaults to the standard Chrome installation. Set `ROOTSIGNAL_CHROME_PATH` if Chrome is installed elsewhere.
@@ -65,7 +66,25 @@ $env:Path = "$(Resolve-Path .venv\Scripts);$env:Path"
 .\frontend\node_modules\.bin\playwright.cmd test --config e2e/playwright.config.ts
 ```
 
-The evaluation reports synthetic fixture results. Record the embedding mode and evaluation run when sharing any figures.
+## Evaluation
+
+Run the evaluator from the project root.
+
+```powershell
+& .\.venv\Scripts\python.exe .\ml\evaluate.py
+```
+
+| Measure | Result |
+|---|---|
+| Cluster purity | 0.900 |
+| Adjusted Rand index | 0.683 |
+| Normalized mutual information | 0.764 |
+| Repeat precision (all) | 1.000 |
+| Repeat recall (all) | 0.863 |
+| Repeat F1 (all) | 0.926 |
+| Embedding mode | hash (fallback, MiniLM not installed) |
+
+Measured on synthetic data with thresholds tuned on the same fixtures, so these are not real-world accuracy figures. Repeat flags are candidates for officer review.
 
 ## Optional local Docker setup
 
@@ -79,11 +98,14 @@ docker compose exec app python -m backend.app analyze
 
 Compose binds locally on port 8080 by default. If a local `.env` sets `PORT`, use that value for the browser URL. Run `docker compose down` to stop the services while preserving the database volume.
 
-## Hosting status and private configuration
+## Hosted demo
 
-No hosted deployment is currently verified. Rehearse on the local build. For a future HTTPS deployment, set `APP_ENV=production`, the exact HTTPS `APP_ORIGIN`, a private `JWT_SECRET` of at least 32 characters, and a TLS-enabled PostgreSQL `DATABASE_URL`. Use the host’s assigned `PORT`. Put secrets in the host’s secret settings. Keep database credentials, signing keys, optional Gemini keys and hosted seed passwords out of source, slides and recordings.
+- **Live app** [RootSignal on Render](https://rootsignal-c09p.onrender.com)
+- **Code** [Abhiii252007/RootSignal](https://github.com/Abhiii252007/RootSignal)
+- **Stack** Render (free tier), Supabase PostgreSQL, and Google Gemini for root-cause summaries.
+- **Analysis** The hosted demo uses hash embeddings (`ROOTSIGNAL_EMBEDDING_MODE=hash`). The free instance sleeps when idle, so the first load can take about a minute.
 
-Keep `SEED_ON_STARTUP=0` for hosted startup. If a private hosted demo is intentionally seeded, provide distinct `DEMO_CITIZEN_PASSWORD`, `DEMO_OFFICER_PASSWORD` and `DEMO_ADMIN_PASSWORD` secrets of at least 16 characters each before the seed step.
+Use `APP_ENV=production`, set `APP_ORIGIN` to the exact HTTPS address, and configure a `JWT_SECRET` of at least 32 characters, a TLS PostgreSQL `DATABASE_URL`, and `SEED_ON_STARTUP=0`. All secrets live in the host's environment settings and are never committed.
 
 ## Project notes
 
